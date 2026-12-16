@@ -7,17 +7,20 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from sqlalchemy import update
 from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
 from slowapi.middleware import SlowAPIMiddleware
 
 from app.api.v1.router import api_router
 from app.core.config.settings import get_settings
-from app.core.database.base import Base
-from app.core.database.session import engine
+from app.core.database.base import Base, utcnow
+from app.core.database.session import SessionLocal, engine
 from app.middleware.exceptions import register_exception_handlers
 from app.middleware.rate_limit import limiter
 from app.services.ai.observability import current_request_id, reset_correlation, set_correlation
+from app.models.audit_session import AuditSession
+from app.models.enums import AuditStatus
 
 # Importing app.models registers every ORM model on Base.metadata before
 # create_all runs below.
@@ -29,6 +32,21 @@ logger = logging.getLogger("sentinelai")
 settings = get_settings()
 
 
+def _mark_interrupted_audits_failed() -> None:
+    """Prevent queued/running background audits surviving a restart as success."""
+    with SessionLocal() as db:
+        db.execute(
+            update(AuditSession)
+            .where(AuditSession.status.in_([AuditStatus.QUEUED, AuditStatus.RUNNING]))
+            .values(
+                status=AuditStatus.FAILED,
+                error_message="Audit interrupted by backend restart",
+                completed_at=utcnow(),
+            )
+        )
+        db.commit()
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     # SQLite convenience path for local/demo use only. Production schema
@@ -37,6 +55,7 @@ async def lifespan(app: FastAPI):
     # that would bypass the Alembic migration history.
     if settings.app_env != "production" and settings.database_url.startswith("sqlite"):
         Base.metadata.create_all(bind=engine)
+    _mark_interrupted_audits_failed()
     logger.info("SentinelAI backend started (env=%s)", settings.app_env)
     yield
 

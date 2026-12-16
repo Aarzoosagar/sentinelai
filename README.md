@@ -171,11 +171,10 @@ Local structured telemetry records safe metadata only: model, latency, response 
 
 ## Live Deployment
 
-| Component | URL |
-|---|---|
-| Live application | http://13.63.129.188 |
-| Health check | http://13.63.129.188/api/health |
-| Source code | https://github.com/Aarzoosagar/sentinelai |
+The previous AWS EC2 deployment is no longer maintained. Use the
+[free-hosting deployment guide](docs/DEPLOYMENT_FREE_HOSTING.md) for the
+Vercel, Render, and Neon setup. No live URL is claimed until a deployment is
+created and its endpoints are verified.
 
 ---
 
@@ -341,7 +340,14 @@ sentinelai/
 
 ## Deployment
 
-SentinelAI is deployed on AWS EC2:
+The supported deployment target is documented in
+[docs/DEPLOYMENT_FREE_HOSTING.md](docs/DEPLOYMENT_FREE_HOSTING.md):
+
+- **Frontend:** Vercel Hobby
+- **Backend:** Render Free
+- **Database:** Neon Free PostgreSQL
+
+The following AWS EC2 details are historical:
 
 - **Backend:** FastAPI + Uvicorn managed by systemd
 - **Reverse proxy:** Nginx

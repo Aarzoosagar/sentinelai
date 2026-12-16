@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import datetime
 from typing import TYPE_CHECKING
 
-from sqlalchemy import DateTime, Enum, ForeignKey, String
+from sqlalchemy import DateTime, Enum, ForeignKey, LargeBinary, String
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.core.database.base import Base, TimestampMixin, generate_uuid, utcnow
@@ -26,6 +26,9 @@ class Report(Base, TimestampMixin):
     type: Mapped[ReportType] = mapped_column(Enum(ReportType), nullable=False)
     category: Mapped[ReportCategory] = mapped_column(Enum(ReportCategory), nullable=False)
     file_path: Mapped[str] = mapped_column(String(512), nullable=False)
+    # Persist report bytes so downloads survive ephemeral web-service restarts.
+    # file_path remains for local development and backwards compatibility.
+    content: Mapped[bytes | None] = mapped_column(LargeBinary, nullable=True)
     generated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), default=utcnow, nullable=False
     )

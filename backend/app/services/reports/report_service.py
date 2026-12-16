@@ -45,13 +45,16 @@ def generate_report(
 
     if report_type == ReportType.PDF:
         content = generate_pdf_report(audit, findings, compliance_results, category, ai_summary=ai_summary)
-        file_path.write_bytes(content)
+        content_bytes = content
+        file_path.write_bytes(content_bytes)
     elif report_type == ReportType.CSV:
         content = generate_findings_csv(audit, findings)
-        file_path.write_text(content, encoding="utf-8")
+        content_bytes = content.encode("utf-8")
+        file_path.write_bytes(content_bytes)
     elif report_type == ReportType.JSON:
         content = generate_json_report(audit, findings, compliance_results)
-        file_path.write_text(content, encoding="utf-8")
+        content_bytes = content.encode("utf-8")
+        file_path.write_bytes(content_bytes)
     else:
         raise ValueError(f"Unsupported report type: {report_type}")
 
@@ -60,6 +63,7 @@ def generate_report(
         type=report_type,
         category=category,
         file_path=str(file_path),
+        content=content_bytes,
     )
     db.add(report)
     db.flush()

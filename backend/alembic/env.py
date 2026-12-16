@@ -18,7 +18,9 @@ import app.models  # noqa: F401,E402  (registers all ORM models on Base.metadata
 config = context.config
 
 settings = get_settings()
-config.set_main_option("sqlalchemy.url", settings.database_url)
+# ConfigParser treats '%' as interpolation syntax. Escaping here preserves
+# URL-encoded credentials when Alembic reads the setting back.
+config.set_main_option("sqlalchemy.url", settings.database_url.replace("%", "%%"))
 
 # Interpret the config file for Python logging.
 if config.config_file_name is not None:

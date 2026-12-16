@@ -1,4 +1,4 @@
-import { api } from "@/services/api";
+import { API_BASE_URL, api } from "@/services/api";
 import type {
   ChatMessage,
   ComplianceOverview,
@@ -20,7 +20,9 @@ export const reportsApi = {
       .post<Report>("/reports/generate", { audit_session_id: auditSessionId, type, category })
       .then((r) => r.data),
   listForAudit: (auditId: string) => api.get<Report[]>(`/reports/audit/${auditId}`).then((r) => r.data),
-  downloadUrl: (reportId: string) => `/api/v1/reports/${reportId}/download`,
+  downloadUrl: (reportId: string) => `${API_BASE_URL}/reports/${reportId}/download`,
+  download: (reportId: string) =>
+    api.get<Blob>(`/reports/${reportId}/download`, { responseType: "blob" }).then((r) => r.data),
 };
 
 export const chatApi = {

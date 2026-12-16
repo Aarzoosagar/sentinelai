@@ -5,7 +5,7 @@ from __future__ import annotations
 import os
 
 from fastapi import APIRouter, Depends, HTTPException, status
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response
 from sqlalchemy.orm import Session
 
 from app.core.database.session import get_db
@@ -64,7 +64,7 @@ def list_reports_for_audit(
 @router.get("/{report_id}/download")
 def download_report(
     report_id: str, db: Session = Depends(get_db), current_user: User = Depends(get_current_active_user)
-) -> FileResponse:
+) -> Response:
     report_repo = ReportRepository(db)
     report = report_repo.get(report_id)
     if report is None:
@@ -74,12 +74,17 @@ def download_report(
     if audit is None:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Report not found")
 
-    if not os.path.exists(report.file_path):
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Report file is no longer available")
-
     filename = os.path.basename(report.file_path)
-    return FileResponse(
-        path=report.file_path,
+    if os.path.exists(report.file_path):
+        return FileResponse(
+            path=report.file_path,
+            media_type=_MEDIA_TYPES[report.type.value],
+            filename=filename,
+        )
+    if report.content is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Report file is no longer available")
+    return Response(
+        content=report.content,
         media_type=_MEDIA_TYPES[report.type.value],
-        filename=filename,
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
     )

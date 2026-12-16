@@ -15,7 +15,7 @@ from app.services.rag.fusion import reciprocal_rank_fusion
 from app.services.rag.keyword import keyword_search
 from app.services.rag.reranker import rerank
 from app.services.rag.serializers import finding_to_rag_document
-from app.services.rag.vector_store import AuditVectorStore
+from app.services.rag.vector_store import AuditVectorStore, VectorStoreError
 from app.services.ai.observability import increment, record, timed
 
 
@@ -54,7 +54,20 @@ def retrieve(
 
     with timed("rag_retrieval", counter="rag_retrieval", audit_session_id=audit_session_id):
         store = AuditVectorStore(audit_session_id)
-        store.load()
+        try:
+            store.load()
+        except VectorStoreError as exc:
+            # A partial ephemeral-filesystem write must not make the whole
+            # retrieval request fail; canonical SQL findings remain usable.
+            record("rag_index_load", status="failure", error_type=type(exc).__name__)
+            store = AuditVectorStore(audit_session_id)
+        if store.index is None and documents:
+            # Render Free storage is ephemeral. Rebuild the derived semantic
+            # index from canonical SQL data after a restart or redeploy.
+            try:
+                store.rebuild(documents, embed_documents([document.text for document in documents]))
+            except Exception as exc:  # noqa: BLE001 - keyword retrieval remains available
+                record("rag_index_rebuild", status="failure", error_type=type(exc).__name__)
         semantic_matches = store.search(embed_query(query), settings.rag_semantic_candidate_k)
         semantic_ids = [match["finding_id"] for match in semantic_matches if match["finding_id"] in documents_by_id]
         keyword_ids = [document_id for document_id, _ in keyword_search(documents, query, settings.rag_keyword_candidate_k)]

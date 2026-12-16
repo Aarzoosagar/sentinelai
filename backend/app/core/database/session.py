@@ -21,11 +21,18 @@ _connect_args = {}
 if settings.database_url.startswith("sqlite"):
     _connect_args = {"check_same_thread": False}
 
-engine: Engine = create_engine(
-    settings.database_url,
-    connect_args=_connect_args,
-    pool_pre_ping=True,
-)
+_engine_kwargs = {
+    "connect_args": _connect_args,
+    "pool_pre_ping": True,
+}
+if not settings.database_url.startswith("sqlite"):
+    _engine_kwargs.update(
+        pool_size=settings.database_pool_size,
+        max_overflow=settings.database_max_overflow,
+        pool_recycle=settings.database_pool_recycle_seconds,
+    )
+
+engine: Engine = create_engine(settings.database_url, **_engine_kwargs)
 
 SessionLocal = sessionmaker(
     autocommit=False,

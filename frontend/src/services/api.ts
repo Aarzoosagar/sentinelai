@@ -1,8 +1,22 @@
 import axios from "axios";
 import type { TokenResponse } from "@/types";
 
+function resolveApiBaseUrl(): string {
+  const configuredUrl = (import.meta.env.VITE_API_BASE_URL ?? "").trim().replace(/\/+$/, "");
+
+  if (!configuredUrl) {
+    return "/api/v1";
+  }
+
+  // Accept either the backend origin or an already-suffixed /api[/v1] URL,
+  // while keeping one canonical API prefix for every request.
+  return `${configuredUrl.replace(/\/api(?:\/v1)?$/i, "")}/api/v1`;
+}
+
+export const API_BASE_URL = resolveApiBaseUrl();
+
 export const api = axios.create({
-  baseURL: "/api/v1",
+  baseURL: API_BASE_URL,
   headers: { "Content-Type": "application/json" },
 });
 
@@ -64,7 +78,7 @@ api.interceptors.response.use(
     isRefreshing = true;
 
     try {
-      const { data } = await axios.post<TokenResponse>("/api/v1/auth/refresh", {
+      const { data } = await api.post<TokenResponse>("/auth/refresh", {
         refresh_token: refreshToken,
       });
       storeTokens(data);
