@@ -1,200 +1,309 @@
-# SentinelAI
-
-### AI-Powered AWS Cloud Security Auditor
-
-SentinelAI connects to an AWS account with read-only credentials, audits core services, scores risk, maps findings to major compliance frameworks, explains them with AI, and generates executive, technical, and compliance reports. It combines a React frontend with a FastAPI backend, hybrid RAG retrieval, and a bounded, audit-scoped AI assistant.
+# SentinelAI — AI-Powered AWS Cloud Security Auditor
 
 <p align="center">
-
-  **[Live Demo](http://13.63.129.188) · [GitHub Repository](https://github.com/Aarzoosagar/sentinelai) · [Architecture](ARCHITECTURE.md)**
-
+  <strong>Audit. Detect. Understand. Secure.</strong>
 </p>
 
-> **SentinelAI never modifies AWS resources.** Every AWS API call made by the collectors is `Describe`/`Get`/`List`-class, and a runtime guard blocks any mutating call before it reaches the network. See [Read-only Enforcement](#read-only-enforcement).
+<p align="center">
+  An AI-powered AWS security auditing platform that discovers cloud misconfigurations, evaluates risk, maps findings to compliance frameworks, and generates evidence-grounded security insights.
+</p>
 
----
-
-## Table of Contents
-
-- [Overview](#overview)
-- [Key Highlights](#key-highlights)
-- [Technology Stack](#technology-stack)
-- [System Architecture](#system-architecture)
-- [Read-only Enforcement](#read-only-enforcement)
-- [AI Capabilities](#ai-capabilities)
-- [Live Deployment](#live-deployment)
-- [Getting Started](#getting-started)
-- [Environment Variables](#environment-variables)
-- [API](#api)
-- [Running Tests](#running-tests)
-- [Project Structure](#project-structure)
-- [Deployment](#deployment)
-- [AWS IAM Read-only Policy](#aws-iam-read-only-policy)
-- [Future Improvements](#future-improvements)
-- [Author](#author)
+<p align="center">
+  <a href="https://sentinelai-phi.vercel.app">Live Demo</a> ·
+  <a href="https://github.com/Aarzoosagar/sentinelai">GitHub Repository</a> ·
+  <a href="https://sentinelai-0zex.onrender.com/api/docs">API Documentation</a> ·
+  <a href="ARCHITECTURE.md">Architecture</a>
+</p>
 
 ---
 
 ## Overview
 
-SentinelAI audits an AWS account across **IAM, S3, EC2, CloudTrail, CloudWatch, Lambda, RDS, KMS, and Secrets Manager**, then turns raw configuration data into scored, explained, and compliance-mapped findings.
+SentinelAI is an AI-powered AWS Cloud Security Auditor designed to help developers and security teams identify cloud security risks, understand their impact, and prioritize remediation.
 
-The application separates the React presentation layer from a layered backend (API routes, services, repositories), which keeps the codebase easier to maintain, test, and extend.
+It connects to AWS using read-only credentials, collects security configuration data across core AWS services, evaluates findings using a risk-scoring engine, and maps them to established compliance frameworks.
 
-### Key Highlights
+Its AI layer combines hybrid Retrieval-Augmented Generation (RAG), cross-encoder reranking, controlled application tools, and Groq-powered reasoning to provide contextual explanations and security investigations grounded in actual audit evidence.
 
-- **AWS security audit:** Nine read-only collectors covering the services listed above.
-- **Risk engine:** A 0–100 risk score per finding (likelihood × business impact × exploitability) and a 0–100 overall Security Score per audit.
-- **Compliance mapping:** CIS AWS Foundations, NIST CSF, ISO 27001, SOC 2, and AWS Well-Architected, with PASS / WARNING / FAIL per control.
-- **AI explanations and remediation:** Per-finding explanations, Terraform / CloudFormation / AWS CLI remediation snippets, and executive, technical, and compliance summaries.
-- **Grounded security chat:** Answers come strictly from the selected audit's findings, using hybrid RAG and a small set of read-only tools.
-- **Reports:** PDF, CSV, and JSON across Executive, Technical, Compliance, Risk, and Audit History categories.
-- **Dashboard:** Security score, findings by severity and service, score trend, and recent audits.
-- **Authentication:** JWT access and refresh tokens with bcrypt password hashing.
+**Security principle: SentinelAI is read-only by design.** It does not modify AWS resources or execute remediation actions.
 
----
+## Live Application
 
-## Technology Stack
-
-| Layer | Technology |
+| Component | URL |
 |---|---|
-| Backend | Python 3.12, FastAPI, SQLAlchemy 2.0, Alembic, boto3 |
-| Database | SQLite |
-| Frontend | React 18, TypeScript, Vite, Tailwind CSS |
-| Frontend libraries | TanStack Query, React Router, Recharts |
-| AI provider | Groq API (configurable model, streaming, retries, structured JSON output; verified with `openai/gpt-oss-20b`) |
-| Retrieval | FastEmbed (`BAAI/bge-small-en-v1.5`), FAISS, BM25, Reciprocal Rank Fusion, ONNX cross-encoder reranking |
-| Reports | ReportLab (PDF), CSV, JSON |
-| Auth | JWT (access + refresh), bcrypt |
-| Deployment | AWS EC2, Nginx, systemd |
-| Version control | Git and GitHub |
+| Frontend | https://sentinelai-phi.vercel.app |
+| Backend API | https://sentinelai-0zex.onrender.com |
+| API Health | https://sentinelai-0zex.onrender.com/api/health |
+| Interactive API Docs | https://sentinelai-0zex.onrender.com/api/docs |
+| Source Code | https://github.com/Aarzoosagar/sentinelai |
+
+The application uses Vercel for frontend hosting, Render for the FastAPI backend, and Neon PostgreSQL for hosted database persistence.
+
+> **Free-tier hosting note:** The backend may experience cold starts after periods of inactivity. Availability and response times depend on the hosting provider's free-tier limits.
+
+## Key Features
+
+### 1. AWS Security Auditing
+
+Collects security configuration data from nine AWS service areas:
+
+- IAM
+- S3
+- EC2
+- CloudTrail
+- CloudWatch
+- Lambda
+- RDS
+- KMS
+- Secrets Manager
+
+The collectors inspect AWS configuration and identify potential security weaknesses.
+
+### 2. Risk Scoring Engine
+
+Each finding receives a risk score based on:
+
+- Likelihood
+- Business impact
+- Exploitability
+
+The platform provides:
+
+- Individual finding risk scores (0–100)
+- Overall security score per audit
+- Severity classification
+- Findings grouped by AWS service
+- Prioritized security recommendations
+
+### 3. Compliance Mapping
+
+Maps security findings to established security and compliance frameworks:
+
+- CIS AWS Foundations Benchmark
+- NIST Cybersecurity Framework
+- ISO 27001
+- SOC 2
+- AWS Well-Architected Framework
+
+Compliance controls are represented using PASS, WARNING, and FAIL statuses.
+
+### 4. AI-Powered Security Explanations
+
+Uses Groq-powered language models to generate:
+
+- Finding explanations
+- Security impact analysis
+- Recommended remediation steps
+- Terraform examples
+- CloudFormation examples
+- AWS CLI remediation snippets
+- Executive and technical summaries
+
+Remediation is advisory only. SentinelAI does not execute these actions against AWS.
+
+### 5. Hybrid RAG Security Assistant
+
+SentinelAI implements a multi-stage retrieval pipeline:
+
+1. Semantic retrieval using FAISS and FastEmbed.
+2. Keyword retrieval using BM25.
+3. Reciprocal Rank Fusion (RRF).
+4. ONNX cross-encoder reranking.
+5. Canonical SQL re-validation and hydration.
+6. Grounded response generation using Groq.
+
+The assistant is scoped to the authenticated user's selected audit, helping ensure that responses are based on authorized security findings.
+
+### 6. Controlled Agentic Security Investigation
+
+The investigation workflow combines deterministic application logic, read-only tools, hybrid retrieval, and AI synthesis.
+
+It follows a bounded investigation process:
+
+1. Identify critical findings.
+2. Retrieve relevant finding details.
+3. Identify affected resources.
+4. Retrieve supporting audit evidence.
+5. Generate a grounded investigation summary.
+
+The workflow is limited to five steps and does not provide arbitrary database, filesystem, shell, or AWS mutation access to the model.
+
+### 7. Security Dashboard
+
+Provides an overview of:
+
+- Overall security score
+- Findings by severity
+- Findings by AWS service
+- Historical score trends
+- Recent audit activity
+
+### 8. Reports and Exports
+
+Generates reports in:
+
+- PDF
+- CSV
+- JSON
+
+Supported report categories include Executive, Technical, Compliance, Risk, and Audit History.
+
+### 9. Authentication and Account Security
+
+- JWT access and refresh tokens
+- Password hashing using bcrypt
+- Authenticated API access
+- Encrypted storage of static AWS credentials
+- Audit ownership validation
 
 ---
 
 ## System Architecture
 
-```mermaid
-flowchart TD
-    A[User] --> B[React + Vite Frontend]
-    B -->|HTTP /api/v1/*| C[FastAPI Backend]
-    C --> D[Middleware: JWT auth, rate limiting, error handling]
-    D --> E[API Routes]
-    E --> F[Service Layer]
-    F --> G[services/aws: read-only boto3 collectors]
-    F --> H[services/risk: scoring and compliance mapping]
-    F --> I[services/ai: Groq client, chat, agent]
-    F --> J[services/reports: PDF / CSV / JSON]
-    F --> K[Repository Layer]
-    K --> L[(SQLite)]
-    G -->|Describe / Get / List only| M[AWS Account]
-    I --> N[Groq API]
+```text
+                 USER
+                  |
+                  v
+        React + TypeScript Frontend
+             (Vercel)
+                  |
+                  v
+          FastAPI REST API
+              (Render)
+                  |
+          +-------+--------+
+          |                |
+          v                v
+     Authentication    Application Services
+          |                |
+          |         +------+-------+
+          |         |              |
+          |         v              v
+          |     AWS Auditing    AI Services
+          |         |              |
+          |         v              v
+          |    AWS Collectors   Hybrid RAG
+          |         |              |
+          |         v              v
+          |     Risk Engine    Groq LLM
+          |         |
+          +---------+
+                  |
+                  v
+           Repository Layer
+                  |
+                  v
+          Neon PostgreSQL
 ```
 
-### Architecture Overview
+### Architecture Principles
 
-1. **Frontend:** React provides the dashboard, findings, compliance, reports, and chat interfaces.
-2. **API layer:** The frontend calls FastAPI routes under `/api/v1/*`.
-3. **Service layer:** Dedicated services handle AWS collection, risk scoring, AI features, and report generation.
-4. **Repository layer:** All database access goes through repositories backed by SQLite.
+- Separation of API, service, and repository layers.
+- Audit-scoped data retrieval.
+- Validated Pydantic request and response schemas.
+- Centralized authentication and authorization.
+- Controlled AI tool execution.
+- Database-backed persistence.
+- Read-only AWS collection.
 
-See [`ARCHITECTURE.md`](ARCHITECTURE.md) for the full design, including the ER diagram, API flow, and component hierarchy.
+See [ARCHITECTURE.md](ARCHITECTURE.md) for more implementation details.
 
 ---
 
-## Read-only Enforcement
+## Technology Stack
 
-Three independent layers ensure SentinelAI can never change your AWS account:
-
-1. **Code convention:** Every collector in `services/aws/*.py` calls only `Describe*`, `Get*`, `List*`, `Head*`, or `Generate*` operations.
-2. **Runtime guard:** `client_factory.py` attaches a botocore event handler to every client that raises `WriteOperationBlocked` before any non-read operation reaches the network.
-3. **IAM policy boundary:** The credentials you provide should themselves grant only read permissions (see [AWS IAM Read-only Policy](#aws-iam-read-only-policy)), so a bug in the first two layers still cannot cause damage.
-
-You can verify the guard directly:
-
-```python
-from app.services.aws.client_factory import _attach_read_only_guard, WriteOperationBlocked
-import boto3
-
-client = _attach_read_only_guard(boto3.client("s3", region_name="us-east-1"))
-client.delete_bucket(Bucket="anything")  # raises WriteOperationBlocked before any network call
-```
+| Layer | Technologies |
+|---|---|
+| Backend | Python 3.12, FastAPI |
+| ORM and Migrations | SQLAlchemy 2.0, Alembic |
+| Frontend | React 18, TypeScript, Vite |
+| Styling | Tailwind CSS |
+| Frontend State | TanStack Query, React Context |
+| Routing | React Router |
+| Database | SQLite (local), PostgreSQL (hosted) |
+| AWS Integration | boto3 |
+| AI Provider | Groq API |
+| Embeddings | FastEmbed, BAAI/bge-small-en-v1.5 |
+| Vector Search | FAISS |
+| Keyword Search | BM25 |
+| Reranking | ONNX cross-encoder |
+| Authentication | JWT, bcrypt |
+| Encryption | Fernet |
+| Reporting | ReportLab, CSV, JSON |
+| Frontend Hosting | Vercel |
+| Backend Hosting | Render |
+| Hosted Database | Neon PostgreSQL |
+| Version Control | Git, GitHub |
 
 ---
 
-## AI Capabilities
+## Read-Only AWS Security Design
 
-### Hybrid RAG Retrieval
+SentinelAI uses multiple layers of protection to prevent unintended changes to an AWS account.
 
-Chat retrieval is scoped to one authorized audit. FAISS semantic search and audit-local BM25 keyword search run in parallel, and their ranked results are merged with Reciprocal Rank Fusion (`sum(1 / (60 + rank))`). A bounded set of fused candidates is then reranked by an ONNX cross-encoder (`Xenova/ms-marco-MiniLM-L-6-v2`), and the top results are re-hydrated from canonical SQL before reaching Groq. Reranking can be disabled with `RAG_RERANK_ENABLED=false`.
+**1. Read-only collector operations**
 
-### RAG Evaluation
+AWS collectors use read-oriented API operations such as Describe, Get, List, Head, and Generate.
 
-A repeatable 20-query security fixture evaluates three stages: semantic FAISS, hybrid FAISS + BM25, and hybrid + reranking. Run it from `backend`:
+**2. Runtime write-operation guard**
+
+A botocore event handler blocks disallowed mutating API operations before they reach the AWS network.
+
+**3. IAM permission boundary**
+
+Users should provide credentials or an IAM role that grants only the permissions required for read-only auditing.
+
+**4. Credential protection**
+
+Static AWS credentials are encrypted before being stored and are not returned in API responses.
+
+**Recommended connection method:** AWS IAM AssumeRole with a dedicated read-only IAM role.
+
+See:
+
+- [IAM Read-only Policy](docs/iam-readonly-policy.json)
+- [IAM Trust Policy](docs/iam-trust-policy.json)
+
+---
+
+## AI Retrieval Evaluation
+
+The hybrid RAG pipeline was evaluated using a repeatable 20-query security fixture.
+
+| Retrieval System | Hit@1 | Hit@3 | Hit@5 | MRR |
+|---|---:|---:|---:|---:|
+| FAISS | 0.850 | 1.000 | 1.000 | 0.917 |
+| Hybrid (FAISS + BM25) | 0.900 | 0.950 | 1.000 | 0.929 |
+| Hybrid + Reranking | **0.950** | **1.000** | **1.000** | **0.975** |
+
+The evaluation demonstrates improved ranking quality on this specific fixture after hybrid retrieval and reranking.
+
+These are fixture-specific retrieval metrics, not general production performance guarantees or answer-level quality measurements.
+
+Run the evaluation from the backend directory:
 
 ```bash
 python -m app.services.rag.evaluation --output rag_evaluation_report.json
 ```
 
-Measured on the fixture with local FastEmbed models:
-
-| System | Hit@1 | Hit@3 | Hit@5 | Recall@1 | Recall@3 | Recall@5 | MRR |
-|---|---|---|---|---|---|---|---|
-| FAISS | 0.850 | 1.000 | 1.000 | 0.733 | 0.967 | 1.000 | 0.917 |
-| Hybrid | 0.900 | 0.950 | 1.000 | 0.783 | 0.875 | 0.958 | 0.929 |
-| Hybrid + Reranking | 0.950 | 1.000 | 1.000 | 0.833 | 0.983 | 1.000 | 0.975 |
-
-> These are fixture-specific retrieval metrics, not a general performance claim. Answer-level quality is intentionally not scored.
-
-### Controlled Chat Tools
-
-Security Chat can call seven read-only application tools: audit summary, filtered findings, one finding by ID, critical findings, findings by service, findings by CIS/NIST mapping, and affected resources. Every call is validated against an allowlist with strict Pydantic arguments, the audit ID comes only from the authenticated request context, and Groq is limited to three tool-call rounds. The model never receives database, filesystem, credential, shell, or arbitrary-query access.
-
-### Agentic Security Investigation
-
-`services/ai/agent` provides a bounded, deterministic investigation workflow (at most five steps): critical findings, finding details, affected resources, audit-scoped hybrid RAG, then grounded Groq synthesis. It is audit-scoped, tool-allowlisted, non-mutating, and evidence-grounded. Remediation is a recommendation only.
-
-### AI Security Controls
-
-SentinelAI applies layered defenses against prompt injection and unauthorized tool use. It does **not** claim prompt injection is solved.
-
-- Retrieved findings are wrapped as untrusted data.
-- Tool allowlists, argument validation, audit ownership, and call limits are enforced by application code, not the model.
-- Obvious override, secret-exposure, SQL-like, and filesystem-path requests are rejected before model execution.
-- Chat output is redacted for secret patterns and stripped of finding references not present in authorized data.
-- Prompts and tools never include credentials, authorization headers, or database connection details.
-
-### AI Observability
-
-Local structured telemetry records safe metadata only: model, latency, response size, retries, RAG and reranking timings, and tool latency and result bounds, all tied to request, audit, and operation correlation IDs. Prompts, responses, tool arguments, credentials, and headers are not logged. This is development-friendly application telemetry, not production monitoring infrastructure.
-
----
-
-## Live Deployment
-
-| Component | URL |
-|---|---|
-| Live application | http://13.63.129.188 |
-| Health check | http://13.63.129.188/api/health |
-| Source code | https://github.com/Aarzoosagar/sentinelai |
-
 ---
 
 ## Getting Started
 
-Follow these steps to run the project locally.
-
 ### Prerequisites
 
 - Python 3.12+
-- Node.js 20+ and npm
+- Node.js 20+
+- npm
 - Git
-- A Groq API key (for AI features)
-- An AWS account with a read-only IAM role (only needed to run real audits; the app itself runs without one)
+- Groq API key for AI functionality
+- AWS account and read-only IAM permissions for real audits
 
 ### 1. Clone the Repository
 
 ```bash
 git clone https://github.com/Aarzoosagar/sentinelai.git
+
 cd sentinelai
 ```
 
@@ -202,19 +311,63 @@ cd sentinelai
 
 ```bash
 cd backend
-python3 -m venv venv
-source venv/bin/activate          # Windows: venv\Scripts\activate
+
+python -m venv venv
+```
+
+Activate the environment:
+
+**Windows PowerShell**
+
+```powershell
+venv\Scripts\Activate.ps1
+```
+
+**Linux / macOS**
+
+```bash
+source venv/bin/activate
+```
+
+Install dependencies:
+
+```bash
 pip install -r requirements.txt
-cp .env.example .env              # then edit .env (see Environment Variables)
-alembic upgrade head              # creates all tables
+```
+
+Create the environment file:
+
+```bash
+cp .env.example .env
+```
+
+On Windows, you can also copy the file manually.
+
+Configure the required environment variables before starting the application.
+
+Run database migrations:
+
+```bash
+alembic upgrade head
+```
+
+Start the backend:
+
+```bash
 uvicorn app.main:app --reload --port 8000
 ```
 
-The backend should be available at:
+Backend:
 
-- API base: `http://localhost:8000`
-- Health check: `http://localhost:8000/api/health`
-- Interactive API documentation: `http://localhost:8000/api/docs`
+```text
+http://localhost:8000
+```
+
+API documentation:
+
+```text
+http://localhost:8000/api/docs
+```
 
 ### 3. Set Up the Frontend
 
@@ -222,11 +375,29 @@ Open another terminal:
 
 ```bash
 cd frontend
+
 npm install
+```
+
+Create a local environment file if needed:
+
+```bash
+cp .env.example .env.local
+```
+
+For local development, the Vite configuration proxies API requests to the local backend. Leave the production API URL unset unless you intentionally want to override that behavior.
+
+Start the frontend:
+
+```bash
 npm run dev
 ```
 
-Open `http://localhost:5173`. Vite proxies `/api/*` to `http://localhost:8000`.
+Frontend:
+
+```text
+http://localhost:5173
+```
 
 ### 4. Verify the Backend
 
@@ -237,63 +408,120 @@ curl http://localhost:8000/api/health
 Expected response:
 
 ```json
-{"status": "ok", "service": "SentinelAI"}
+{
+  "status": "ok",
+  "service": "SentinelAI"
+}
 ```
 
 ---
 
 ## Environment Variables
 
-All backend configuration lives in `backend/.env` (see `backend/.env.example` for the full template). Never commit real secrets.
+### Backend
+
+Configure these values in `backend/.env`.
 
 | Variable | Purpose |
 |---|---|
-| `JWT_SECRET_KEY` | Signs access and refresh tokens. Generate with `python -c "import secrets; print(secrets.token_urlsafe(64))"` |
-| `CREDENTIALS_ENCRYPTION_KEY` | Fernet key that encrypts static AWS access keys at rest. Generate with `python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"` |
-| `DATABASE_URL` | Defaults to `sqlite:///./sentinelai.db` |
-| `CORS_ORIGINS` | Comma-separated allowed origins (default `http://localhost:5173`) |
-| `GROQ_API_KEY` | Required for all AI features |
-| `GROQ_MODEL` | Default model; per-task overrides live in `app/core/config/groq_config.py` |
-| `RATE_LIMIT_PER_MINUTE` | Default `60` |
-| `RAG_SEMANTIC_CANDIDATE_K` | FAISS candidates per authorized audit (default `10`) |
-| `RAG_KEYWORD_CANDIDATE_K` | BM25 candidates per authorized audit (default `10`) |
-| `RAG_RERANK_CANDIDATE_K` | Maximum fused candidates sent to the cross-encoder (default `15`) |
-| `RAG_FINAL_TOP_K` | Findings supplied to Groq after reranking (default `5`) |
-| `RAG_RERANK_ENABLED` | Set to `false` to use fused ranking directly |
-| `AI_OBSERVABILITY_ENABLED` / `AI_METRICS_ENABLED` | Default `true` |
-| `AI_LOG_SENSITIVE_DATA` | Default `false` |
+| `APP_ENV` | Application environment |
+| `DEBUG` | Debug mode |
+| `DATABASE_URL` | Database connection URL |
+| `JWT_SECRET_KEY` | JWT signing secret |
+| `CREDENTIALS_ENCRYPTION_KEY` | Fernet encryption key |
+| `CORS_ORIGINS` | Comma-separated allowed frontend origins |
+| `GROQ_API_KEY` | Groq API authentication |
+| `GROQ_MODEL` | Language model selection |
+| `RATE_LIMIT_PER_MINUTE` | API rate limiting |
+| `RAG_SEMANTIC_CANDIDATE_K` | Semantic retrieval candidate count |
+| `RAG_KEYWORD_CANDIDATE_K` | Keyword retrieval candidate count |
+| `RAG_RERANK_CANDIDATE_K` | Reranking candidate limit |
+| `RAG_FINAL_TOP_K` | Final retrieved findings |
+| `RAG_RERANK_ENABLED` | Enable or disable reranking |
 
-> The app refuses to start if `JWT_SECRET_KEY` or `CREDENTIALS_ENCRYPTION_KEY` are left as `change-me...` placeholders, by design.
+Generate secure keys:
+
+JWT secret:
+
+```bash
+python -c "import secrets; print(secrets.token_urlsafe(64))"
+```
+
+Fernet encryption key:
+
+```bash
+python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
+```
+
+Never commit real API keys, database credentials, JWT secrets, or encryption keys.
+
+### Frontend
+
+Configure the following variable in the Vercel Production environment:
+
+```env
+VITE_API_BASE_URL=https://sentinelai-0zex.onrender.com
+```
+
+For local development, the Vite proxy can be used instead.
 
 ---
 
-## API
+## API Overview
 
-The backend exposes versioned REST endpoints under `/api/v1/*` (auth, aws, audit, findings, compliance, reports, chat, dashboard). Use the interactive docs at `/api/docs` to inspect all routes and schemas.
+The backend exposes versioned REST APIs under:
 
-### Health Check
-
-**Endpoint:** `GET /api/health`
-
-```bash
-curl http://localhost:8000/api/health
+```text
+/api/v1/
 ```
 
-### Security Investigation
+Main API areas:
 
-**Endpoint:** `POST /api/v1/audit/{audit_session_id}/investigate`
+| API Area | Purpose |
+|---|---|
+| Authentication | Registration, login, token refresh, user profile |
+| AWS | AWS account connection and resource information |
+| Audit | Start and retrieve security audits |
+| Findings | Security findings and details |
+| Compliance | Frameworks and compliance controls |
+| Reports | Report generation and downloads |
+| Chat | Audit-scoped security assistant |
+| Dashboard | Security score and audit statistics |
+| Investigation | Bounded AI-assisted security investigation |
 
-Requires authentication. Ownership of the audit is revalidated, and inaccessible audit IDs return the same not-found response as other audit routes.
+Explore the complete API schemas and available endpoints:
 
-```json
-{ "question": "Investigate my highest-risk security issue." }
-```
+[Open Interactive API Documentation](https://sentinelai-0zex.onrender.com/api/docs)
 
 ---
 
 ## Running Tests
 
-Verify the read-only guard as shown in [Read-only Enforcement](#read-only-enforcement), and run the RAG evaluation as shown in [RAG Evaluation](#rag-evaluation).
+Run backend tests from the backend directory:
+
+```bash
+pytest
+```
+
+Run frontend lint:
+
+```bash
+cd frontend
+npm run lint
+```
+
+Build the frontend:
+
+```bash
+npm run build
+```
+
+Run the RAG evaluation:
+
+```bash
+cd backend
+python -m app.services.rag.evaluation --output rag_evaluation_report.json
+```
 
 ---
 
@@ -301,100 +529,115 @@ Verify the read-only guard as shown in [Read-only Enforcement](#read-only-enforc
 
 ```text
 sentinelai/
+│
 ├── ARCHITECTURE.md
 ├── README.md
+│
 ├── docs/
 │   ├── iam-readonly-policy.json
 │   ├── iam-trust-policy.json
 │   └── screenshots/
+│
 ├── backend/
 │   ├── app/
-│   │   ├── api/v1/            # auth, aws, audit, findings, compliance, reports, chat, dashboard
-│   │   ├── core/              # config, database, security (JWT/encryption)
-│   │   ├── models/            # 9 SQLAlchemy tables
-│   │   ├── schemas/           # Pydantic v2 request/response contracts
-│   │   ├── repositories/      # DB access layer
+│   │   ├── api/
+│   │   │   └── v1/
+│   │   ├── core/
+│   │   ├── models/
+│   │   ├── schemas/
+│   │   ├── repositories/
 │   │   ├── services/
-│   │   │   ├── aws/           # 9 read-only collectors + client factory + orchestrator
-│   │   │   ├── risk/          # scoring + compliance mapping
-│   │   │   ├── ai/            # Groq client, explanations, chat, agent
-│   │   │   └── reports/       # PDF / CSV / JSON generation
-│   │   ├── middleware/        # JWT auth, rate limiting, exception handling
-│   │   ├── prompts/           # AI prompt templates
+│   │   │   ├── aws/
+│   │   │   ├── risk/
+│   │   │   ├── ai/
+│   │   │   └── reports/
+│   │   ├── middleware/
+│   │   ├── prompts/
 │   │   └── main.py
-│   ├── alembic/               # migrations
+│   │
+│   ├── alembic/
 │   ├── requirements.txt
 │   └── .env.example
+│
 └── frontend/
-    └── src/
-        ├── components/        # Button, Card, Badge, Modal, Table, RiskIndicator, ...
-        ├── layouts/           # AppShell, AuthLayout
-        ├── features/          # dashboard, aws, audit, findings, compliance, reports, chat, settings
-        ├── pages/             # Login, Register, Profile, 404
-        ├── services/          # axios instance + per-domain API modules
-        ├── store/             # auth context
-        ├── routes/            # React Router config
-        └── types/             # shared TS types mirroring backend schemas
+    ├── src/
+    │   ├── components/
+    │   ├── layouts/
+    │   ├── features/
+    │   ├── pages/
+    │   ├── services/
+    │   ├── store/
+    │   ├── routes/
+    │   └── types/
+    │
+    ├── vercel.json
+    ├── package.json
+    └── .env.example
 ```
 
 ---
 
-## Deployment
+## Deployment Architecture
 
-SentinelAI is deployed on AWS EC2:
+The current hosted setup uses:
 
-- **Backend:** FastAPI + Uvicorn managed by systemd
-- **Reverse proxy:** Nginx
-- **Frontend:** Vite production build served through Nginx
-- **Database:** SQLite
-- **AI provider:** Groq API (`GROQ_MODEL=openai/gpt-oss-20b`)
-- **AWS access:** AssumeRole with a dedicated read-only IAM role
-- **Secrets:** Kept in the server-side `.env` file and excluded from Git
+| Component | Platform | Responsibility |
+|---|---|---|
+| Frontend | Vercel | React application and SPA routing |
+| Backend | Render | FastAPI application and API endpoints |
+| Database | Neon | Hosted PostgreSQL persistence |
+| AI | Groq | Language model inference |
+| AWS | User's AWS account | Read-only security data collection |
 
-Production health checks:
+### Deployment Notes
 
-```bash
-curl -i http://127.0.0.1/api/health
-sudo systemctl status sentinelai --no-pager
-```
+- The frontend communicates with the backend using `VITE_API_BASE_URL`.
+- The backend must allow the frontend's production origin through `CORS_ORIGINS`.
+- Database migrations run before the backend starts.
+- Production secrets must be configured in the hosting provider's environment settings.
+- Free-tier hosting can have cold starts, resource limitations, and ephemeral local storage.
 
-The repository intentionally ignores `.env` files, virtual environments, frontend dependencies and build output, local SQLite databases, RAG/model caches, and generated reports and logs.
-
----
-
-## AWS IAM Read-only Policy
-
-SentinelAI supports two ways to connect an AWS account. AssumeRole is recommended because it needs no long-lived secrets.
-
-### Option A: AssumeRole (recommended)
-
-1. Create an IAM role in the target account using `docs/iam-trust-policy.json` (fill in your SentinelAI deployment account ID and choose your own External ID).
-2. Attach `docs/iam-readonly-policy.json`, which is scoped to the exact read-only API calls the collectors make (35 actions across 11 services; `Resource: "*"` is required because these are account-wide Describe/List/Get calls).
-3. In the "Connect AWS Account" form, provide the role ARN and your External ID.
-
-### Option B: Static access keys (fallback)
-
-Create an IAM user with the same permissions policy and enter the access key in the app. Keys are encrypted (Fernet/AES) before storage and are never returned by any API response.
+This deployment is intended as a hosted demonstration and portfolio project, not as a claim of production-grade availability or enterprise SLA.
 
 ---
 
-## Future Improvements
+## Security Considerations
 
-These are possible future enhancements, not claims about currently implemented features.
+- Never use AWS AdministratorAccess for SentinelAI.
+- Prefer dedicated read-only IAM roles.
+- Never commit `.env` files or credentials.
+- Keep encryption and JWT keys private.
+- Use HTTPS for deployed services.
+- Review AWS permissions before connecting an account.
+- AI-generated remediation must be reviewed before being applied manually.
 
-- Additional AWS services: VPC Flow Logs, GuardDuty, Config, WAF, ACM
-- Scheduled or recurring audits with diffing between runs
-- Slack and email notifications for new critical findings
-- Multi-account / AWS Organizations support with an org-wide dashboard
-- Role-based access control for team accounts
-- Frontend code-splitting (currently a single ~880KB bundle)
-- Terraform module for one-click read-only role provisioning
+SentinelAI is designed to support security analysis. It does not replace a professional cloud security assessment or AWS's own security controls.
+
+---
+
+## Roadmap
+
+Potential future enhancements:
+
+- Scheduled and recurring audits.
+- Audit-to-audit configuration drift detection.
+- AWS Organizations and multi-account support.
+- GuardDuty, WAF, ACM, and additional AWS integrations.
+- Security notifications through Slack and email.
+- Team-based access control.
+- More comprehensive RAG answer evaluation.
+- Frontend code splitting and performance optimization.
+- Terraform-based IAM role provisioning.
+
+These are planned improvements, not currently implemented capabilities.
 
 ---
 
 ## Author
 
 **Aarzoo Sagar**
+
+AI / ML Engineer · Backend & AI Systems
 
 - GitHub: [@Aarzoosagar](https://github.com/Aarzoosagar)
 - Project: [SentinelAI](https://github.com/Aarzoosagar/sentinelai)
@@ -403,4 +646,14 @@ These are possible future enhancements, not claims about currently implemented f
 
 ## License
 
-No license is specified in this README. Check the repository for an existing license before adding one.
+No license is currently specified. All rights remain with the repository owner unless a license is added to the repository.
+
+---
+
+<p align="center">
+  <strong>Built with a security-first mindset.</strong>
+</p>
+
+<p align="center">
+  SentinelAI — Making AWS security insights more accessible through AI.
+</p>
